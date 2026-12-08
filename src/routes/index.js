@@ -14,6 +14,7 @@ const mercadoRoutes = require("./mercadoRoutes");
 const cotacaoMercadoRoutes = require("./cotacaoMercadoRoutes");
 const authRoutes = require("./authRoutes");
 const usuarioRoutes = require("./usuarioRoutes");
+const previsaoPrecoRoutes = require("./previsaoPrecoRoutes");
 
 const prisma = require("../config/prisma");
 
@@ -104,6 +105,9 @@ routes.use("/precos", mercadoRoutes);
 // Cotações cadastradas: consulta autenticada;
 // criação, alteração e exclusão somente por ADMIN.
 routes.use("/mercado/cotacoes", cotacaoMercadoRoutes);
+
+// Previsão experimental de preço da goiaba: consulta autenticada.
+routes.use("/mercado/previsao-preco", previsaoPrecoRoutes);
 
 // Login público; demais permissões definidas no authRoutes.
 routes.use("/auth", authRoutes);

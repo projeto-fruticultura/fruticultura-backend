@@ -1,0 +1,38 @@
+{
+  "modelo": "Modelo 1 - Preço Semanal da Goiaba (AMA/BA - Juazeiro)",
+  "total_semanas_uteis": 219,
+  "divisao_temporal": {
+    "treino": "2022-08-28 a 2025-12-28 (175 semanas)",
+    "teste": "2026-01-04 a 2026-11-01 (44 semanas)"
+  },
+  "comparativo_algoritmos": [
+    {
+      "modelo": "Regressao_Linear",
+      "MAE_R_kg": 0.302,
+      "RMSE_R_kg": 0.3882,
+      "MAPE_pct": 10.02,
+      "R2": 0.5131
+    },
+    {
+      "modelo": "Random_Forest",
+      "MAE_R_kg": 0.3325,
+      "RMSE_R_kg": 0.4659,
+      "MAPE_pct": 11.47,
+      "R2": 0.2986
+    },
+    {
+      "modelo": "LightGBM",
+      "MAE_R_kg": 0.3855,
+      "RMSE_R_kg": 0.5191,
+      "MAPE_pct": 13.1,
+      "R2": 0.1291
+    }
+  ],
+  "algoritmo_vencedor": "Regressao_Linear",
+  "previsao_proxima_semana": {
+    "data_ultima_cotacao": "2026-11-01",
+    "preco_atual_r_kg": 4.5,
+    "preco_previsto_r_kg": 4.06,
+    "variacao_prevista_pct": -9.72
+  }
+}

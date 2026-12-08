@@ -3272,6 +3272,46 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Erro"
+  /mercado/previsao-preco:
+    get:
+      summary: Consultar previsão experimental de preço da goiaba
+      operationId: getMercadoPrevisaoPreco
+      tags:
+        - Mercado
+      description: "Perfis: ADMIN, TECNICO, PRODUTOR. Lê as métricas geradas por ml/preco/treinar_modelo_1_goiaba.py
+        e devolve o comparativo de algoritmos e a previsão do preço da semana seguinte (AMA/BA - Juazeiro).
+        Estimativa experimental."
+      security:
+        - bearerAuth: []
+      x-perfis-autorizados:
+        - ADMIN
+        - TECNICO
+        - PRODUTOR
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrevisaoPrecoResposta"
+        "401":
+          description: Token ausente, inválido ou expirado; conta inativa. No login, credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erro"
+        "500":
+          description: Erro interno inesperado, sem stack trace.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erro"
+        "503":
+          description: Arquivo de métricas do modelo ausente ou inválido. Não expõe caminhos nem stack trace.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erro"
   /usuarios:
     get:
       summary: Listar usuários
@@ -6555,6 +6595,94 @@ components:
         - harvest
         - export
       description: O Node chama o serviço Python configurado. Usa harvest/export; a resposta difere de /janelas.
+    PrevisaoPrecoMetrica:
+      type: object
+      properties:
+        algoritmo:
+          type: string
+          example: Regressao_Linear
+        maeRKg:
+          type: number
+          description: Erro absoluto médio, em R$/kg.
+        rmseRKg:
+          type: number
+          description: Raiz do erro quadrático médio, em R$/kg.
+        mapePct:
+          type: number
+          description: Erro percentual absoluto médio.
+        r2:
+          type: number
+      required:
+        - algoritmo
+        - maeRKg
+        - rmseRKg
+        - mapePct
+        - r2
+    PrevisaoPrecoResposta:
+      type: object
+      properties:
+        modelo:
+          type: string
+        algoritmoVencedor:
+          type: string
+        totalSemanas:
+          type: integer
+          minimum: 0
+        divisaoTemporal:
+          type: object
+          properties:
+            treino:
+              type: string
+            teste:
+              type: string
+          required:
+            - treino
+            - teste
+        metricasVencedor:
+          $ref: "#/components/schemas/PrevisaoPrecoMetrica"
+        comparativoAlgoritmos:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrevisaoPrecoMetrica"
+        previsaoProximaSemana:
+          type: object
+          properties:
+            dataUltimaCotacao:
+              type: string
+              format: date
+            precoAtualRKg:
+              type: number
+            precoPrevistoRKg:
+              type: number
+            variacaoPrevistaPct:
+              type: number
+          required:
+            - dataUltimaCotacao
+            - precoAtualRKg
+            - precoPrevistoRKg
+            - variacaoPrevistaPct
+        status:
+          type: string
+          enum:
+            - EXPERIMENTAL
+        unidade:
+          type: string
+          enum:
+            - R$/kg
+        aviso:
+          type: string
+      required:
+        - modelo
+        - algoritmoVencedor
+        - totalSemanas
+        - divisaoTemporal
+        - metricasVencedor
+        - comparativoAlgoritmos
+        - previsaoProximaSemana
+        - status
+        - unidade
+        - aviso
+      description: Métricas e previsão lidas do JSON gerado pelo treino do Modelo 1 (goiaba). Estimativa experimental.
     ProdutividadeResposta:
       type: object
       properties:
