@@ -15,7 +15,7 @@ Este repositório contém a API REST responsável por centralizar:
 - acesso ao PostgreSQL;
 - fornecimento de dados ao frontend.
 
-Na primeira entrega, o projeto terá somente este backend.
+Além da API em Node.js, este repositório reúne o serviço Python de recomendações (`python-service/`) e as rotinas de Data Science (`analise/`, `ml/produtividade/` e `ml/preco/`).
 
 Guia do backend (como rodar, regras do banco e padrão das tarefas): [docs/GUIA-BACKEND-VALESAFRA.md](docs/GUIA-BACKEND-VALESAFRA.md).
 
@@ -23,16 +23,26 @@ Guia do backend (como rodar, regras do banco e padrão das tarefas): [docs/GUIA-
 
 Disponibilizar uma API segura e organizada para conectar:
 
-- frontend hospedado na Vercel;
-- simulação IoT executada no Wokwi;
-- NASA POWER API;
-- banco PostgreSQL no Amazon RDS (AWS), ambiente da 2ª entrega.
+- frontend PWA hospedado na Vercel;
+- sensores IoT (ESP32 com DHT11), com leituras recebidas pelo ThingSpeak;
+- APIs externas de clima, produção e preços (Open-Meteo, NASA POWER, IBGE e CONAB);
+- banco PostgreSQL no Neon (ambiente principal) e no Amazon RDS (ambiente AWS).
 
 ## Arquitetura
 
+Ambiente principal (oficial):
+
 ```text
-Frontend na Vercel
+Frontend PWA na Vercel
         ↕ HTTPS/REST/JSON
+Backend Node.js no Render (HTTPS)
+        ↕ Prisma ORM (SSL)
+PostgreSQL no Neon
+```
+
+Ambiente AWS (disciplina de Cloud Computing), com o serviço Python:
+
+```text
 Amazon CloudFront (HTTPS)
         ↕ HTTP, porta 3000
 Backend Node.js na AWS (EC2)
@@ -41,13 +51,13 @@ PostgreSQL no Amazon RDS   Serviço Python (FastAPI),
 (rede privada)             na mesma EC2, só em localhost
 ```
 
-Até a 1ª entrega o backend ficava no Render. Na 2ª entrega ele foi para a AWS (detalhes na seção [Deploy](#deploy)); a versão anterior no Render continua no ar durante a transição.
+Detalhes dos dois ambientes na seção [Deploy](#deploy).
 
 Fontes de dados:
 
 ```text
-Wokwi/ESP32 → Backend
-Backend ↔ NASA POWER API
+ESP32 + DHT11 → ThingSpeak → agendador do backend → PostgreSQL
+Backend ↔ Open-Meteo, NASA POWER, IBGE e CONAB
 ```
 
 Diagrama completo da arquitetura (sensor, ThingSpeak, API e banco): [docs/arquitetura.md](docs/arquitetura.md).
@@ -63,8 +73,8 @@ Diagrama completo da arquitetura (sensor, ThingSpeak, API e banco): [docs/arquit
 - bcrypt;
 - NASA POWER API;
 - Python 3.12 e FastAPI (serviço de recomendações de colheita e exportação);
-- AWS (EC2, RDS, CloudFront, Systems Manager e IAM);
-- Render (versão anterior);
+- Vercel (frontend), Render (API) e Neon (PostgreSQL) no ambiente principal;
+- AWS (EC2, RDS, CloudFront, Systems Manager e IAM) no ambiente da disciplina de Cloud Computing;
 - Git e GitHub, com GitHub Actions (testes e deploy);
 - Jest (testes do Node) e unittest (testes do Python).
 
@@ -83,26 +93,27 @@ Diagrama completo da arquitetura (sensor, ThingSpeak, API e banco): [docs/arquit
 - tratar erros;
 - registrar ações importantes.
 
-## Estrutura planejada
+## Estrutura do projeto
 
 ```text
 src/
-├── config/
-├── controllers/
-├── integrations/
-│   └── nasa-power/
-├── middlewares/
-├── repositories/
-├── routes/
-├── services/
-├── tests/
-├── validators/
+├── config/          # Prisma (com auditoria), autenticação, contexto da requisição
+├── controllers/     # recebem a requisição e montam a resposta
+├── middlewares/     # autenticação, erros e monitoramento
+├── routes/          # caminhos da API, autenticação e perfis
+├── services/        # regras de negócio, filtro por dono e integrações
+├── validators/      # validação das entradas
+├── app.js
 └── server.js
 
-prisma/
-├── migrations/
-├── schema.prisma
-└── seed.js
+prisma/              # schema.prisma, migrations e seed
+tests/               # testes do Node (Jest + Supertest)
+python-service/      # serviço Python (FastAPI) de recomendações e seus testes
+analise/             # pipeline de dados e análise climática (Python)
+ml/produtividade/    # modelo de produtividade: notebook, dados e avaliação
+ml/preco/            # modelo de preço da goiaba: script, dados e métricas
+docs/                # arquitetura, guia do backend e especificação OpenAPI
+scripts/             # verificação de segredos, validação do OpenAPI e utilitários
 ```
 
 ## Entidades principais
@@ -119,9 +130,9 @@ prisma/
 - informação logística;
 - registro de auditoria.
 
-## Endpoints planejados
+## Endpoints
 
-Os endpoints abaixo são uma proposta inicial e poderão ser ajustados. Já estão prontos: Propriedades, Culturas, Sensores, Lotes, Logística, `GET /api/leituras`, `GET /api/alertas`, `GET /api/dashboard/resumo`, `GET /api/dashboard/medias`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `GET /api/usuarios`, `POST /api/usuarios`, `PUT /api/usuarios/:id`, `DELETE /api/usuarios/:id`, `GET /api/usuarios/:id/propriedades` e `PUT /api/usuarios/:id/propriedades` (veja [Endpoints prontos: Autenticação e usuários](#endpoints-prontos-autenticação-e-usuários)).
+A lista completa e atualizada dos endpoints está no Swagger, em `/api-docs` (por exemplo, https://valesafra-backend.onrender.com/api-docs). Estão prontos, entre outros: Propriedades, Culturas, Sensores, Lotes, Logística, `GET /api/leituras`, `GET /api/alertas`, `GET /api/dashboard/resumo`, `GET /api/dashboard/medias`, `GET /api/produtividade/previsoes`, `GET /api/mercado/previsao-preco`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `GET /api/usuarios`, `POST /api/usuarios`, `PUT /api/usuarios/:id`, `DELETE /api/usuarios/:id`, `GET /api/usuarios/:id/propriedades` e `PUT /api/usuarios/:id/propriedades` (veja [Endpoints prontos: Autenticação e usuários](#endpoints-prontos-autenticação-e-usuários)).
 
 ### Autenticação
 
@@ -228,7 +239,7 @@ GET /api/clima/nasa/propriedades/:propriedadeId
 
 ## Integração com a NASA POWER
 
-O backend consultará a NASA POWER API utilizando a latitude e a longitude cadastradas para uma propriedade ou lote.
+O backend consulta a NASA POWER API com a latitude e a longitude cadastradas da propriedade (`GET /api/propriedades/:id/clima`).
 
 ```text
 Frontend solicita os dados
@@ -242,13 +253,13 @@ Backend valida e organiza a resposta
 Dados são armazenados ou enviados ao frontend
 ```
 
-A NASA POWER é uma fonte meteorológica externa. Ela não substitui as leituras simuladas pelo Wokwi.
+A NASA POWER é uma fonte meteorológica externa. Ela complementa, e não substitui, as leituras dos sensores IoT.
 
 ## Autenticação e autorização
 
 A autenticação usa JWT e o login já está pronto (veja [Endpoints prontos: Autenticação e usuários](#endpoints-prontos-autenticação-e-usuários)). Exigem token: `GET /api/auth/me`, `POST /api/auth/logout`, `/api/usuarios`, `/api/propriedades`, `/api/sensores`, `/api/lotes`, `/api/leituras`, `/api/logistica`, `/api/alertas` e `/api/dashboard`. Cada usuário vê só o que é dele; o técnico, só o das propriedades vinculadas a ele (veja [Quem vê o quê](#quem-vê-o-quê-propriedades-sensores-e-lotes)). Em `/api/culturas`, só `POST`, `PUT` e `DELETE` exigem token (perfil ADMIN); os `GET` de culturas e `/api/precos` continuam abertos por enquanto.
 
-Fluxo planejado:
+Fluxo:
 
 ```text
 Usuário envia e-mail e senha
@@ -262,22 +273,21 @@ Frontend envia o token nas próximas requisições
 RBAC verifica as permissões do usuário
 ```
 
-Perfis inicialmente sugeridos:
+Perfis implementados:
 
-- administrador;
-- produtor;
-- analista;
-- operador.
+- `ADMIN`: acesso a tudo, incluindo usuários, auditoria e métricas;
+- `PRODUTOR`: vê e altera só as próprias propriedades, lotes e sensores;
+- `TECNICO`: só lê as propriedades vinculadas a ele e configura sensores IoT.
 
-Os perfis definitivos deverão ser validados com o professor.
+Qualquer outro perfil é negado por padrão.
 
 ## Responsáveis principais
 
-- **Integrante 3:** API REST, controllers, services e regras de negócio;
-- **Integrante 4:** Prisma, PostgreSQL, migrations e seeds;
-- **Integrante 6:** NASA POWER, autenticação, segurança e testes.
-
-Os demais integrantes deverão ajudar em endpoints, revisões, integrações, correções e testes.
+- **Arthur Filipe:** backend, API REST e regras de negócio;
+- **Igor Alves:** autenticação, integração IoT e nuvem (AWS e Render);
+- **Filipe Xavier e Maria Eduarda:** modelos de Data Science e serviço de previsão;
+- **Maria Clara Moutinho:** levantamento e preparação dos dados;
+- **Matheus Alves:** frontend e integração com a API.
 
 ## Como rodar localmente
 
@@ -548,6 +558,20 @@ Como funciona por dentro:
 - O backend faz **até 3 tentativas** no mesmo download, com pausa de 2 s e depois de 5 s, mas só em falha passageira (conexão cortada ou sem resposta, HTTP 429 ou 5xx). Erro que se repetiria igual (arquivo mudado, HTTP 4xx, estouro dos 120 s) não é repetido, e nenhuma tentativa nova começa depois de 90 s de download.
 - Se a CONAB falhar nas 3 tentativas e **não** houver cache: **503** com `{ "erro": "Dados de mercado indisponíveis no momento. ..." }`. Se falhar, mas houver cache antigo: devolve o cache com `"desatualizado": true`. Depois dessa falha total de um pedido, o backend espera 5 minutos antes de tentar de novo (uma falha só do aquecimento ao ligar o servidor não ativa essa espera: o primeiro pedido tenta de novo).
 - O `POST /api/precos` foi removido (responde 404).
+
+### Endpoints prontos: Previsão de preço da goiaba
+
+Exige token (qualquer usuário ativo). Devolve a previsão experimental do preço da goiaba para a semana seguinte, na referência AMA/BA (Juazeiro), e o comparativo dos algoritmos testados.
+
+| Método | Rota | O que faz | Sucesso |
+|---|---|---|---|
+| GET | `/api/mercado/previsao-preco` | Métricas do modelo e previsão da semana seguinte | 200 |
+
+- O modelo fica em `ml/preco/`. O script `treinar_modelo_1_goiaba.py` lê `goiaba_semanal_limpo.csv` (219 semanas úteis), compara Regressão Linear, Random Forest e LightGBM e grava as métricas e a previsão em `ml/preco/artefatos_ia/metricas_modelo_1_goiaba.json`. A API só lê esse JSON; não roda Python.
+- Resultado atual: Regressão Linear, com MAE de R$ 0,30/kg, MAPE de 10,02% e R² de 0,51. Previsão de R$ 4,50 para R$ 4,06/kg (queda de 9,72%) na semana seguinte à cotação de 01/11/2026.
+- Para atualizar a previsão: entre em `ml/preco/`, rode `python treinar_modelo_1_goiaba.py` (precisa de `pandas`, `scikit-learn`, `lightgbm` e `joblib`) e faça commit só do JSON gerado. O arquivo `.joblib` do modelo não vai para o Git, porque a API não o usa.
+- Sem token: 401. Se o JSON faltar ou estiver com formato inválido: 503 com mensagem genérica, sem expor caminhos do servidor.
+- A resposta traz `status: "EXPERIMENTAL"`: é uma estimativa para apoio, não garantia de preço.
 
 ### Endpoints prontos: Sensores
 
@@ -1013,7 +1037,7 @@ O `.env` fica na raiz do projeto e **nunca vai para o Git** (está no `.gitignor
 | `DATABASE_URL` | **Obrigatória.** Endereço de conexão com o PostgreSQL, lido pelo Prisma (`schema.prisma`). | `postgresql://USUARIO:SENHA@HOST/NOME_DO_BANCO?sslmode=require` |
 | `PORT` | Opcional. Porta em que o servidor sobe. Se faltar, usa 3000. | `3000` |
 | `CORS_ORIGIN` | Opcional. Origens (endereços do frontend) que podem chamar a API pelo navegador; para mais de uma, separe por vírgula. Se faltar, nenhuma origem externa é liberada. | `http://localhost:5173` |
-| `TRUST_PROXY_HOPS` | Opcional. Quantos proxies existem na frente da API (na AWS, o CloudFront, então `1`). Se faltar, usa 0. | `1` |
+| `TRUST_PROXY_HOPS` | Opcional, mas necessária atrás de proxy: sem ela, o limite de tentativas de login trata todos os usuários como um único IP. Quantos proxies existem na frente da API (na AWS, o CloudFront: `1`; no Render, configurada com `3`). Se faltar, usa 0. | `1` |
 | `JWT_SECRET` | **Obrigatória.** Chave que assina os tokens de login. Mínimo de 32 caracteres; sem ela, o servidor não sobe. | gerada pelo comando abaixo |
 | `JWT_EXPIRES_IN` | Opcional. Validade do token, com unidade (`30m`, `2h`, `1d`). Se faltar, usa `2h`. | `2h` |
 | `SEED_ADMIN_EMAIL` | Obrigatória só para rodar o seed. E-mail do usuário ADMIN criado pelo seed. Só o seed usa: a API não depende mais dele (o dono de uma propriedade é o usuário logado). | `admin@valesafra.local` |
@@ -1059,7 +1083,26 @@ Um workflow do GitHub Actions (**ValeSafra - Testes e seguranca**) roda tudo iss
 
 ## Deploy
 
-### Ambiente na AWS (2ª entrega)
+### Ambiente principal (Vercel, Render e Neon)
+
+```text
+Vercel (frontend) → Render (API) → Neon (PostgreSQL)
+```
+
+| Item | Endereço |
+|---|---|
+| Aplicação | https://fruticultura-frontend-7er3.vercel.app/ |
+| API | https://valesafra-backend.onrender.com/api |
+| Documentação da API (Swagger) | https://valesafra-backend.onrender.com/api-docs |
+
+- O Render publica a API a cada commit na branch `main` do GitHub (Auto-Deploy "On Commit"), **sem esperar os testes do CI**. Por isso, rode `npm test` antes de cada push.
+- Variáveis de ambiente (incluindo `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` e `TRUST_PROXY_HOPS`) ficam no painel do Render, nunca no repositório.
+- No plano gratuito, a API adormece sem uso: a primeira requisição depois disso pode levar cerca de 1 minuto.
+- O serviço Python não está publicado neste ambiente; a rota `POST /api/lotes/:id/previsao` responde 503 aqui, e o resto da API funciona normalmente (as janelas de colheita e exportação usam `POST /api/lotes/:id/janelas`, calculadas no próprio Node).
+
+### Ambiente AWS (disciplina de Cloud Computing)
+
+Ambiente mantido ativo durante o período de avaliação e desligado depois, para não gerar custo.
 
 ```text
 Vercel (frontend) → CloudFront → EC2 (API) → RDS (PostgreSQL)
@@ -1099,10 +1142,6 @@ Se o frontend estiver em um endereço novo, inclua esse endereço no `CORS_ORIGI
 - A EC2 não tem IP fixo: se for parada e iniciada, o endereço público muda e a origem do CloudFront precisa ser atualizada.
 - O deploy da API é automático, mas as migrations do banco continuam manuais.
 
-### Versão anterior (Render)
-
-O backend também roda no Render, com o PostgreSQL no Neon. Essa versão foi a base da 1ª entrega e continua no ar durante a transição.
-
 ## Padrão de contribuição
 
 1. Criar uma branch.
@@ -1121,7 +1160,11 @@ Regras:
 
 ## Status
 
-MVP em desenvolvimento. A 1ª entrega é em 13/10/2026.
+Versão da 2ª entrega do Projeto Integrador (dezembro de 2026), publicada no ambiente principal (Vercel, Render e Neon) e no ambiente AWS.
+
+Testes: a integração contínua roda 176 testes do Node (17 suítes), os testes do serviço Python, a integração Node-Python, a auditoria de dependências e a busca por segredos a cada push na `main`.
+
+Histórico da 1ª entrega (13/10/2026):
 
 - Pronto: Propriedades, Culturas, Sensores, Lotes e Logística (APIs em `/api/propriedades`, `/api/culturas`, `/api/sensores`, `/api/lotes` e `/api/logistica`; a migration da Logística já foi aplicada no banco compartilhado), alertas de temperatura e umidade pelas leituras do sensor (`GET /api/alertas`), resumo e médias do dashboard (`GET /api/dashboard/resumo` e `GET /api/dashboard/medias`), login (`/api/auth/login`, `/api/auth/me`, `/api/auth/logout`), listagem, criação, edição e inativação de usuários por ADMIN (`GET /api/usuarios`, `POST /api/usuarios`, `PUT /api/usuarios/:id` e `DELETE /api/usuarios/:id`), vínculo de técnico com propriedades (`GET` e `PUT /api/usuarios/:id/propriedades`, com o técnico lendo só o que é vinculado a ele) e visibilidade por dono em propriedades, sensores e lotes.
 - Próximas tarefas: exigir login em Culturas e Preços, aplicar a migration `criar_tecnico_propriedade` no banco compartilhado, colocar as Leituras para rodar no Render (a busca por agendamento no ThingSpeak e o `GET /api/leituras` já existem; falta criar o sensor e as variáveis no Render) e recuperação de senha.

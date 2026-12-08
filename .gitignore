@@ -10,3 +10,5 @@ coverage/
 
 analise/leituras.csv
 analise/resultados/
+# Modelo binario do preco da goiaba: a API so usa o JSON de metricas.
+ml/preco/artefatos_ia/*.joblib
