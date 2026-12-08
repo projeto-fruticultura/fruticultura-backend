@@ -145,8 +145,8 @@ function escopoLeitura(usuario) {
 }
 
 // sensorId e loteId que nao existem ou estao fora do escopo do usuario dao o MESMO 404,
-// para ninguem descobrir quais ids existem. Ja o propriedadeId nao precisa disso:
-// segue o GET /lotes?propriedadeId=, que devolve lista vazia.
+// para ninguem descobrir quais ids existem. Ja o propriedadeId e o culturaId nao precisam disso:
+// seguem o GET /lotes?propriedadeId=, que devolve lista vazia.
 async function garantirSensorVisivel(sensorId, usuario) {
   const sensor = await prisma.sensor.findFirst({
     where: { id: sensorId, AND: [filtroSensor(usuario), { lote: { propriedade: { status: "ATIVO" } } }] },
@@ -164,7 +164,7 @@ async function garantirLoteVisivel(loteId, usuario) {
 }
 
 // "filtros" ja vem validado (e com pagina e limite preenchidos) do leituraValidator.
-async function listar(usuario, { sensorId, loteId, propriedadeId, de, ate, pagina = 1, limite = 20 } = {}) {
+async function listar(usuario, { sensorId, loteId, propriedadeId, culturaId, de, ate, pagina = 1, limite = 20 } = {}) {
   if (sensorId) await garantirSensorVisivel(sensorId, usuario);
   if (loteId) await garantirLoteVisivel(loteId, usuario);
 
@@ -172,6 +172,7 @@ async function listar(usuario, { sensorId, loteId, propriedadeId, de, ate, pagin
   if (sensorId) filtros.push({ sensorId });
   if (loteId) filtros.push({ sensor: { loteId } });
   if (propriedadeId) filtros.push({ sensor: { lote: { propriedadeId } } });
+  if (culturaId) filtros.push({ sensor: { lote: { culturaId } } });
   // Limites inclusivos (gte e lte).
   if (de || ate) filtros.push({ dataHoraLeitura: { ...(de ? { gte: de } : {}), ...(ate ? { lte: ate } : {}) } });
 

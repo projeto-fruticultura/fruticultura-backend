@@ -12,14 +12,14 @@ function lerInteiro(valor) {
   return numero >= 1 && numero <= MAIOR_INT ? numero : null;
 }
 
-// Valida a query de GET /alertas. Os dois filtros sao opcionais. Campos de dono (usuarioId, dono...)
+// Valida a query de GET /alertas. Os tres filtros sao opcionais. Campos de dono (usuarioId, dono...)
 // nao existem aqui: o que nao for reconhecido e ignorado, e o dono vem sempre do token.
 function validarFiltrosAlerta(query) {
   const q = query || {};
   const campos = {};
   const filtros = {};
 
-  for (const nome of ["propriedadeId", "loteId"]) {
+  for (const nome of ["propriedadeId", "loteId", "culturaId"]) {
     if (q[nome] === undefined) continue;
     const numero = lerInteiro(q[nome]);
     if (numero === null) campos[nome] = `${nome} deve ser um número inteiro positivo.`;

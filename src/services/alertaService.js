@@ -32,8 +32,8 @@ function avaliarLimites(leitura, cultura, agora = new Date()) {
 // Alertas calculados na hora, a partir da ULTIMA leitura de cada sensor. Nada e gravado.
 // So entram sensor ATIVO, de lote ATIVO e de propriedade ATIVA, dentro do escopo do usuario
 // (ADMIN ve tudo, PRODUTOR so o que e dele, TECNICO nada). O dono nunca vem da query.
-// "filtros" ja vem validado do alertaValidator. propriedadeId ou loteId fora do escopo dao lista vazia.
-// culturaId e sensorId (opcionais) existem para o dashboard; a rota GET /alertas nao os usa.
+// "filtros" ja vem validado do alertaValidator. propriedadeId, loteId ou culturaId fora do escopo dao lista vazia.
+// sensorId (opcional) existe para o dashboard; a rota GET /alertas nao o usa.
 async function listar(usuario, { propriedadeId, loteId, culturaId, sensorId } = {}) {
   const filtros = [
     filtroSensor(usuario),

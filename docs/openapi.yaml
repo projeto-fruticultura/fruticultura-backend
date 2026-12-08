@@ -2112,6 +2112,15 @@ paths:
             maximum: 2147483647
           required: false
         - in: query
+          name: culturaId
+          description: Filtra pelas leituras dos lotes dessa cultura. Cultura inexistente ou fora do escopo
+            do usuário devolve lista vazia, sem erro.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+          required: false
+        - in: query
           name: periodo
           schema:
             type: string
@@ -2200,6 +2209,15 @@ paths:
           required: false
         - in: query
           name: loteId
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+          required: false
+        - in: query
+          name: culturaId
+          description: Filtra pelos alertas dos lotes dessa cultura. Cultura inexistente ou fora do escopo
+            do usuário devolve lista vazia, sem erro.
           schema:
             type: integer
             minimum: 1

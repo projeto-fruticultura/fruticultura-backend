@@ -117,6 +117,7 @@ function validarFiltrosLeitura(query) {
     "sensorId",
     "loteId",
     "propriedadeId",
+    "culturaId",
   ]) {
     if (q[nome] === undefined) {
       continue;
