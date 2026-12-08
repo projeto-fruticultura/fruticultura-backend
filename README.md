@@ -213,6 +213,8 @@ DELETE /api/logistica/:id
 GET /api/leituras
 ```
 
+Filtros opcionais: `sensorId`, `loteId`, `propriedadeId` e `culturaId` (inteiros positivos; um `culturaId` de outra pessoa devolve lista vazia) e o período, por `periodo=24h|7d|30d` **ou** por `de`/`ate` (`AAAA-MM-DD`, dia em UTC), sem combinar os dois.
+
 ### Alertas
 
 ```text
@@ -791,14 +793,16 @@ Exigem token. Mostram só o que pertence ao usuário logado (veja [Quem vê o qu
 
 | Verbo | Rota | O que faz | Sucesso |
 |---|---|---|---|
-| GET | `/api/alertas?propriedadeId=&loteId=` | Compara a **última leitura** de cada sensor com os limites de temperatura e umidade da cultura do lote | 200 |
+| GET | `/api/alertas?propriedadeId=&loteId=&culturaId=` | Compara a **última leitura** de cada sensor com os limites de temperatura e umidade da cultura do lote | 200 |
+
+O filtro `culturaId` é opcional. Uma cultura que não existe ou que só aparece em lotes de outra pessoa devolve lista vazia, sem erro.
 
 Como funciona:
 
 - O alerta é **calculado na hora**, a cada consulta. Nada é gravado: não há tabela de alertas.
 - Só entram sensores `ATIVO`, de lotes `ATIVO` e de propriedades `ATIVA`. Sensor sem nenhuma leitura não gera alerta (e nenhum valor é inventado).
 - **Valor igual ao limite é normal.** Só alerta se a leitura for estritamente menor que o mínimo ou maior que o máximo da cultura (`temperaturaMin`, `temperaturaMax`, `umidadeMin`, `umidadeMax`). Uma leitura pode gerar dois alertas (temperatura e umidade).
-- Os filtros `propriedadeId` e `loteId` são opcionais e precisam ser inteiros positivos (senão, 400 com `campos`). Um id de outra pessoa não dá erro: a lista vem vazia, como em `GET /api/lotes?propriedadeId=`.
+- Os filtros `propriedadeId`, `loteId` e `culturaId` são opcionais e precisam ser inteiros positivos (senão, 400 com `campos`). Um id de outra pessoa não dá erro: a lista vem vazia, como em `GET /api/lotes?propriedadeId=`.
 
 Exemplo de resposta:
 
@@ -1162,7 +1166,7 @@ Regras:
 
 Versão da 2ª entrega do Projeto Integrador (dezembro de 2026), publicada no ambiente principal (Vercel, Render e Neon) e no ambiente AWS.
 
-Testes: a integração contínua roda 176 testes do Node (17 suítes), os testes do serviço Python, a integração Node-Python, a auditoria de dependências e a busca por segredos a cada push na `main`.
+Testes: a integração contínua roda 192 testes do Node (19 suítes), os testes do serviço Python, a integração Node-Python, a auditoria de dependências e a busca por segredos a cada push na `main`.
 
 Histórico da 1ª entrega (13/10/2026):
 
